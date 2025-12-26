@@ -18,5 +18,11 @@ export const setMixin = (module: PAG) => {
   module.SDKVersion = function () {
     return module._SDKVersion();
   };
+  if (!module._malloc && module._mallocProxy) {
+    module._malloc = module._mallocProxy;
+  }
+  if (!module._free && module._freeProxy) {
+    module._free = module._freeProxy;
+  }
   module.isIPhone = () => IPHONE;
 };

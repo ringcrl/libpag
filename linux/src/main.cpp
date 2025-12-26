@@ -16,8 +16,19 @@
 //
 /////////////////////////////////////////////////////////////////////////////////////////////////
 
+#include <cmath>
+#include <filesystem>
+#include <iomanip>
 #include <pag/file.h>
 #include <pag/pag.h>
+#include <sstream>
+
+namespace {
+
+const std::string kInputPagPath = "/home/ubuntu/data/libpag/1.pag";
+const std::string kOutputDir = "/home/ubuntu/data/libpag/linux/out_frames";
+
+}  // namespace
 
 int64_t GetTimer() {
   static auto START_TIME = std::chrono::high_resolution_clock::now();
@@ -26,26 +37,12 @@ int64_t GetTimer() {
   return static_cast<int64_t>(ns.count() * 1e-3);
 }
 
-std::shared_ptr<pag::PAGFile> ReplaceImageOrText() {
-  auto pagFile = pag::PAGFile::Load("../../assets/test2.pag");
+std::shared_ptr<pag::PAGFile> LoadPagFile() {
+  auto pagFile = pag::PAGFile::Load(kInputPagPath);
   if (pagFile == nullptr) {
+    printf("---failed to load pag: %s\n", kInputPagPath.c_str());
     return nullptr;
   }
-  for (int i = 0; i < pagFile->numImages(); i++) {
-    auto pagImage = pag::PAGImage::FromPath("../../assets/scene.png");
-    pagFile->replaceImage(i, pagImage);
-  }
-
-  for (int i = 0; i < pagFile->numTexts(); i++) {
-    auto textDocumentHandle = pagFile->getTextData(i);
-    textDocumentHandle->text = "hah哈 哈哈哈哈👌";
-    // Use special font
-    auto pagFont = pag::PAGFont::RegisterFont("../../resources/font/NotoSansSC-Regular.otf", 0);
-    textDocumentHandle->fontFamily = pagFont.fontFamily;
-    textDocumentHandle->fontStyle = pagFont.fontStyle;
-    pagFile->replaceText(i, textDocumentHandle);
-  }
-
   return pagFile;
 }
 
@@ -76,8 +73,8 @@ void BmpWrite(unsigned char* image, int imageWidth, int imageHeight, const char*
   header[24] = (height >> 16) & 0x000000ff;
   header[25] = (height >> 24) & 0x000000ff;
 
-  char fname_bmp[128];
-  snprintf(fname_bmp, 128, "%s.bmp", filename);
+  char fname_bmp[256];
+  snprintf(fname_bmp, 256, "%s.bmp", filename);
 
   FILE* fp;
   if (!(fp = fopen(fname_bmp, "wb"))) {
@@ -91,16 +88,21 @@ void BmpWrite(unsigned char* image, int imageWidth, int imageHeight, const char*
 
 int main() {
   auto startTime = GetTimer();
-  // Register fallback fonts. It should be called only once when the application is being initialized.
+
   std::vector<std::string> fallbackFontPaths = {};
   fallbackFontPaths.emplace_back("../../resources/font/NotoSerifSC-Regular.otf");
   fallbackFontPaths.emplace_back("../../resources/font/NotoColorEmoji.ttf");
   std::vector<int> ttcIndices(fallbackFontPaths.size());
   pag::PAGFont::SetFallbackFontPaths(fallbackFontPaths, ttcIndices);
 
-  auto pagFile = ReplaceImageOrText();
+  if (!std::filesystem::exists(kInputPagPath)) {
+    printf("---input pag not found: %s\n", kInputPagPath.c_str());
+    return -1;
+  }
+  std::filesystem::create_directories(kOutputDir);
+
+  auto pagFile = LoadPagFile();
   if (pagFile == nullptr) {
-    printf("---pagFile is nullptr!!!\n");
     return -1;
   }
 
@@ -115,7 +117,6 @@ int main() {
 
   auto totalFrames = TimeToFrame(pagFile->duration(), pagFile->frameRate());
   auto currentFrame = 0;
-
   int bytesLength = pagFile->width() * pagFile->height() * 4;
 
   while (currentFrame <= totalFrames) {
@@ -128,9 +129,10 @@ int main() {
     pagSurface->readPixels(pag::ColorType::BGRA_8888, pag::AlphaType::Premultiplied, data,
                            pagFile->width() * 4);
 
-    std::string imageName = std::to_string(currentFrame);
+    std::ostringstream imageName;
+    imageName << kOutputDir << "/frame_" << std::setw(5) << std::setfill('0') << currentFrame;
 
-    BmpWrite(data, pagFile->width(), pagFile->height(), imageName.c_str());
+    BmpWrite(data, pagFile->width(), pagFile->height(), imageName.str().c_str());
 
     delete[] data;
 

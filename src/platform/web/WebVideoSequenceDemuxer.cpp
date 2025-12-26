@@ -19,10 +19,14 @@
 #include "WebVideoSequenceDemuxer.h"
 #include "base/utils/TimeUtil.h"
 #include "codec/mp4/MP4BoxHelper.h"
+#include "rendering/video/VideoDecoderFactory.h"
 
 namespace pag {
 
 VideoSample WebVideoSequenceDemuxer::nextSample() {
+  if (VideoDecoderFactory::HasExternalSoftwareDecoder()) {
+    return VideoSequenceDemuxer::nextSample();
+  }
   VideoSample sample = {};
   sample.time = FrameToTime(sampleIndex, sequence->frameRate);
   sample.length = 1;
@@ -30,9 +34,34 @@ VideoSample WebVideoSequenceDemuxer::nextSample() {
   return sample;
 }
 
+int64_t WebVideoSequenceDemuxer::getSampleTimeAt(int64_t targetTime) {
+  if (VideoDecoderFactory::HasExternalSoftwareDecoder()) {
+    return VideoSequenceDemuxer::getSampleTimeAt(targetTime);
+  }
+  return targetTime;
+}
+
+bool WebVideoSequenceDemuxer::needSeeking(int64_t currentTime, int64_t targetTime) {
+  if (VideoDecoderFactory::HasExternalSoftwareDecoder()) {
+    return VideoSequenceDemuxer::needSeeking(currentTime, targetTime);
+  }
+  return true;
+}
+
 void WebVideoSequenceDemuxer::seekTo(int64_t targetTime) {
+  if (VideoDecoderFactory::HasExternalSoftwareDecoder()) {
+    VideoSequenceDemuxer::seekTo(targetTime);
+    return;
+  }
   auto targetFrame = TimeToFrame(targetTime, sequence->frameRate);
   maxPTSFrame = sampleIndex = targetFrame;
+}
+
+void WebVideoSequenceDemuxer::reset() {
+  if (VideoDecoderFactory::HasExternalSoftwareDecoder()) {
+    VideoSequenceDemuxer::reset();
+    return;
+  }
 }
 
 val WebVideoSequenceDemuxer::getStaticTimeRanges() {

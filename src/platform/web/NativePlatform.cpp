@@ -28,6 +28,9 @@
 using namespace emscripten;
 
 namespace pag {
+#ifndef PAG_WEB_USE_HARDWARE_DECODER
+#define PAG_WEB_USE_HARDWARE_DECODER 1
+#endif
 // Force PAGBindInit to be linked.
 static bool initialized = PAGBindInit();
 
@@ -71,7 +74,13 @@ std::vector<ShapedGlyph> NativePlatform::shapeText(const std::string& text,
 }
 
 std::vector<const VideoDecoderFactory*> NativePlatform::getVideoDecoderFactories() const {
-  return {VideoDecoderFactory::ExternalDecoderFactory(), &hardwareDecoderFactory,
-          VideoDecoderFactory::SoftwareAVCDecoderFactory()};
+  std::vector<const VideoDecoderFactory*> factories = {
+      VideoDecoderFactory::ExternalDecoderFactory(),
+  };
+#if PAG_WEB_USE_HARDWARE_DECODER
+  factories.push_back(&hardwareDecoderFactory);
+#endif
+  factories.push_back(VideoDecoderFactory::SoftwareAVCDecoderFactory());
+  return factories;
 }
 }  // namespace pag

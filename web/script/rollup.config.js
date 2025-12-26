@@ -6,12 +6,17 @@ import { terser } from 'rollup-plugin-terser';
 import esbuild from 'rollup-plugin-esbuild';
 import alias from '@rollup/plugin-alias';
 import pkg from '../package.json';
-import { readFileSync } from 'node:fs';
+import { readFileSync } from 'fs';
 
 const fileHeaderPath = path.resolve(__dirname, '../../.idea/fileTemplates/includes/PAG File Header.h');
 const banner = readFileSync(fileHeaderPath, 'utf-8');
 const arch = process.env.ARCH;
-const libPath = (arch === 'wasm-mt' ? "lib-mt" : "lib");
+let libPath = "lib";
+if (arch === "wasm-mt") {
+  libPath = "lib-mt";
+} else if (arch === "wasm-node") {
+  libPath = "lib-node";
+}
 const demoName = (arch === 'wasm-mt'? 'index': 'index-st');
 
 require("./update.pag.import");

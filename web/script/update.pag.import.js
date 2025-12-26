@@ -2,7 +2,11 @@ const fs = require('fs');
 const path = require('path');
 
 const arch = process.env.ARCH;
-const target = (arch === 'wasm-mt'? 'wasm-mt': 'wasm');
+const targetMap = {
+    'wasm-mt': 'wasm-mt',
+    'wasm-node': 'wasm-node',
+};
+const target = targetMap[arch] || 'wasm';
 const filePath = path.resolve(__dirname, '../src/pag.ts');
 console.log("target:",target);
 fs.readFile(filePath, 'utf8', (err, data) => {

@@ -85,6 +85,8 @@ export interface PAG extends EmscriptenModule {
     _MakeTrans: (dx: number, dy: number) => any;
   };
   _registerSoftwareDecoderFactory: (factory: SoftwareDecoderFactory | null) => void;
+  _mallocProxy?: (size: number) => number;
+  _freeProxy?: (ptr: number) => void;
   VectorString: any;
   webAssemblyQueue: WebAssemblyQueue;
   GL: EmscriptenGL;

@@ -16,6 +16,8 @@
 //
 /////////////////////////////////////////////////////////////////////////////////////////////////
 
+#include <cstdint>
+#include <cstdlib>
 #include <emscripten/bind.h>
 #include <emscripten/val.h>
 #include "base/utils/TGFXCast.h"
@@ -49,6 +51,14 @@ std::unique_ptr<ByteData> CopyDataFromUint8Array(const val& emscriptenData) {
       val::global("Uint8Array").new_(memory, reinterpret_cast<uintptr_t>(buffer->data()), length);
   memoryView.call<void>("set", emscriptenData);
   return buffer;
+}
+
+static uintptr_t PagMalloc(size_t size) {
+  return reinterpret_cast<uintptr_t>(malloc(size));
+}
+
+static void PagFree(uintptr_t ptr) {
+  free(reinterpret_cast<void*>(ptr));
 }
 
 emscripten::val PAGLayerToJsObject(std::shared_ptr<PAGLayer> pagLayer) {
@@ -649,6 +659,9 @@ bool PAGBindInit() {
              PAGVideoDecoder::RegisterSoftwareDecoderFactory(webFactory.get());
              softwareDecoderFactory = std::move(webFactory);
            }));
+
+  function("_mallocProxy", &PagMalloc);
+  function("_freeProxy", &PagFree);
 
   function("_SDKVersion", &PAG::SDKVersion);
 

@@ -80,3 +80,7 @@ mac/PAG
 linux/vendor/
 /PAG
 .cache
+linux/out_frames
+lib-node
+.pag.wasm-node.md5
+wasm-node
